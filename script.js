@@ -317,39 +317,99 @@ document.getElementById("payment-method")
     });
 
 
-// SUBMIT ORDER - TEMPORARY PREVIEW
+// SHOW / HIDE ADDRESS FIELD
 
-function submitOrder(event) {
+document.getElementById("order-type")
+    .addEventListener("change", function () {
+
+        const isDelivery = this.value === "Delivery";
+
+        document.getElementById("address-box").hidden = !isDelivery;
+        document.getElementById("customer-address").required = isDelivery;
+
+    });
+
+
+// SUBMIT ORDER - SAVES TO FIREBASE
+
+let isSubmitting = false;
+
+async function submitOrder(event) {
 
     event.preventDefault();
+
+    if (isSubmitting) return;
 
     if (cart.length === 0) {
         alert("Your cart is empty.");
         return;
     }
 
+    if (typeof db === "undefined") {
+        alert("Ordering is not available right now. Please try again later.");
+        return;
+    }
+
+    const submitButton = event.target.querySelector("button[type=submit]");
+
     const order = {
-        customer: document.getElementById("customer-name").value,
-        phone: document.getElementById("customer-phone").value,
+        customer: document.getElementById("customer-name").value.trim(),
+        phone: document.getElementById("customer-phone").value.trim(),
         orderType: document.getElementById("order-type").value,
+        address: document.getElementById("customer-address").value.trim(),
         payment: document.getElementById("payment-method").value,
-        reference: document.getElementById("gcash-reference").value,
-        items: [...cart],
+        reference: document.getElementById("gcash-reference").value.trim(),
+        items: cart.map(item => ({
+            name: item.name,
+            price: item.price,
+            quantity: item.quantity
+        })),
         total: cart.reduce(
             (sum, item) => sum + item.price * item.quantity,
             0
-        )
+        ),
+        status: "New",
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    console.log("Order preview:", order);
+    isSubmitting = true;
+    submitButton.disabled = true;
+    submitButton.textContent = "Placing order...";
 
-    alert(
-        "Checkout form completed!\n\n" +
-        "Customer: " + order.customer +
-        "\nTotal: ₱" + order.total +
-        "\nPayment: " + order.payment +
-        "\n\nNext step: Connect Firebase to save this order."
-    );
+    try {
+
+        const doc = await db.collection("orders").add(order);
+
+        // Order number = first 6 characters of the ID
+        const orderNumber = doc.id.slice(0, 6).toUpperCase();
+
+        cart = [];
+        updateCart();
+        closeCheckout();
+        toggleCart();
+        document.getElementById("checkout-form").reset();
+        document.getElementById("gcash-instructions").hidden = true;
+        document.getElementById("address-box").hidden = true;
+
+        alert(
+            "Order placed! 🎉\n\n" +
+            "Order number: " + orderNumber +
+            "\nTotal: ₱" + order.total.toLocaleString("en-PH") +
+            "\n\nWe'll contact you at " + order.phone + "."
+        );
+
+    } catch (error) {
+
+        console.error("Order failed:", error);
+        alert("Sorry, your order could not be sent. Please check your connection and try again.");
+
+    } finally {
+
+        isSubmitting = false;
+        submitButton.disabled = false;
+        submitButton.textContent = "Place Order";
+
+    }
 
 }
 

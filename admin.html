@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Velvet Tea | Orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+    --cream:#f8f5ef; --sand:#eee7db; --brown:#493326; --gold:#b18b58;
+    --text:#29231e; --muted:#81766b; --line:#e4dccf;
+    --new:#b4552d; --prep:#b18b58; --ready:#3f7a5a; --done:#81766b;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"DM Sans",sans-serif;background:var(--cream);color:var(--text);min-height:100vh}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.serif{font-family:"Playfair Display",serif}
+[hidden]{display:none!important}
+
+/* LOGIN */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-box{background:#fff;padding:36px;border-radius:12px;width:380px;max-width:100%}
+.login-box h1{font-size:28px;margin-bottom:6px}
+.login-box p{color:var(--muted);font-size:14px;margin-bottom:24px}
+.login-box label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.login-box input{width:100%;padding:13px;border:1px solid #ded5c9;border-radius:5px;font:inherit}
+.btn{background:var(--brown);color:#fff;border:none;padding:14px;border-radius:4px;width:100%;margin-top:22px}
+.btn:hover{background:var(--gold)}
+.error{color:#b3261e;font-size:13px;margin-top:12px;min-height:18px}
+
+/* TOP BAR */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 5%;background:var(--brown);color:#fff;position:sticky;top:0;z-index:5}
+.bar .logo{font-family:"Playfair Display",serif;font-size:22px;letter-spacing:2px}
+.bar .logo span{color:var(--gold)}
+.bar-right{display:flex;align-items:center;gap:14px;font-size:13px}
+.live{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border-radius:50%;background:#6fcf97}
+.dot.off{background:#d96c5b}
+.link-btn{background:none;border:1px solid #ffffff55;color:#fff;padding:7px 14px;border-radius:20px;font-size:13px}
+.link-btn:hover{background:#ffffff1f}
+
+/* FILTERS */
+.wrap{padding:28px 5% 60px;max-width:1200px;margin:0 auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}
+.tab{background:#fff;border:1px solid var(--line);padding:9px 16px;border-radius:20px;font-size:14px;color:var(--muted)}
+.tab.active{background:var(--brown);color:#fff;border-color:var(--brown)}
+.tab b{margin-left:6px;font-weight:700}
+
+/* ORDERS */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.card{background:#fff;border-radius:12px;padding:20px;border-left:5px solid var(--new)}
+.card.s-Preparing{border-color:var(--prep)}
+.card.s-Ready{border-color:var(--ready)}
+.card.s-Completed,.card.s-Cancelled{border-color:var(--done);opacity:.78}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.num{font-family:"Playfair Display",serif;font-size:22px}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:20px;color:#fff;background:var(--new)}
+.s-Preparing .badge{background:var(--prep)}
+.s-Ready .badge{background:var(--ready)}
+.s-Completed .badge,.s-Cancelled .badge{background:var(--done)}
+.time{font-size:12px;color:var(--muted);margin-bottom:14px}
+.who{font-weight:600}
+.who a{color:var(--brown)}
+.meta{font-size:13px;color:var(--muted);margin:2px 0 12px;line-height:1.6}
+.items{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:12px;font-size:14px}
+.items div{display:flex;justify-content:space-between;padding:3px 0}
+.total{display:flex;justify-content:space-between;font-weight:700;margin-bottom:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.act{border:none;padding:10px 14px;border-radius:4px;font-size:13px;font-weight:600;background:var(--brown);color:#fff}
+.act:hover{background:var(--gold)}
+.act.ghost{background:var(--sand);color:var(--brown)}
+.act.ghost:hover{background:#e2d8c7}
+.empty{text-align:center;color:var(--muted);padding:70px 20px;grid-column:1/-1}
+.empty strong{display:block;font-family:"Playfair Display",serif;font-size:22px;color:var(--text);margin-bottom:6px}
+@media(max-width:480px){.bar{flex-direction:column;align-items:flex-start}.grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section class="login" id="login-view">
+    <form class="login-box" id="login-form">
+        <h1 class="serif">Shop orders</h1>
+        <p>Sign in to see incoming orders.</p>
+        <label for="email">Email</label>
+        <input type="email" id="email" required autocomplete="username">
+        <label for="password">Password</label>
+        <input type="password" id="password" required autocomplete="current-password">
+        <button class="btn" type="submit">Sign in</button>
+        <div class="error" id="login-error" role="alert"></div>
+    </form>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dash-view" hidden>
+    <header class="bar">
+        <div class="logo">VELVET<span>TEA.</span></div>
+        <div class="bar-right">
+            <span class="live"><i class="dot" id="live-dot"></i><span id="live-text">Connecting…</span></span>
+            <button class="link-btn" id="sound-btn" type="button">Sound: on</button>
+            <button class="link-btn" id="logout-btn" type="button">Sign out</button>
+        </div>
+    </header>
+
+    <main class="wrap">
+        <div class="tabs" id="tabs"></div>
+        <div class="grid" id="orders"></div>
+    </main>
+</section>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase.js"></script>
+<script>
+const STATUSES = ["New", "Preparing", "Ready", "Completed", "Cancelled"];
+const NEXT = { New: "Preparing", Preparing: "Ready", Ready: "Completed" };
+const NEXT_LABEL = { New: "Start preparing", Preparing: "Mark ready", Ready: "Mark completed" };
+
+let orders = [];
+let filter = "Active";
+let unsubscribe = null;
+let firstLoad = true;
+let soundOn = true;
+
+const $ = id => document.getElementById(id);
+
+// Escape text so customer input can never run as HTML
+function esc(value) {
+    const d = document.createElement("div");
+    d.textContent = value == null ? "" : String(value);
+    return d.innerHTML;
+}
+
+// LOGIN
+$("login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("login-error").textContent = "";
+    try {
+        await auth.signInWithEmailAndPassword($("email").value, $("password").value);
+    } catch (err) {
+        $("login-error").textContent = "Wrong email or password. Please try again.";
+    }
+});
+
+$("logout-btn").addEventListener("click", () => auth.signOut());
+
+$("sound-btn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    $("sound-btn").textContent = "Sound: " + (soundOn ? "on" : "off");
+});
+
+auth.onAuthStateChanged(user => {
+    if (user) {
+        $("login-view").hidden = true;
+        $("dash-view").hidden = false;
+        listen();
+    } else {
+        if (unsubscribe) unsubscribe();
+        orders = [];
+        firstLoad = true;
+        $("dash-view").hidden = true;
+        $("login-view").hidden = false;
+    }
+});
+
+// REAL-TIME LISTENER
+function listen() {
+    unsubscribe = db.collection("orders")
+        .orderBy("createdAt", "desc")
+        .limit(200)
+        .onSnapshot(snap => {
+
+            if (!firstLoad) {
+                snap.docChanges().forEach(change => {
+                    if (change.type === "added" && !change.doc.metadata.hasPendingWrites) beep();
+                });
+            }
+            firstLoad = false;
+
+            orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            $("live-dot").classList.remove("off");
+            $("live-text").textContent = "Live";
+            render();
+
+        }, err => {
+            console.error(err);
+            $("live-dot").classList.add("off");
+            $("live-text").textContent = err.code === "permission-denied"
+                ? "No access: use the shop owner's account"
+                : "Connection problem";
+        });
+}
+
+// NEW ORDER SOUND
+function beep() {
+    if (!soundOn) return;
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [880, 1175].forEach((freq, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.value = freq; o.connect(g); g.connect(ctx.destination);
+            g.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.18);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.18 + 0.16);
+            o.start(ctx.currentTime + i * 0.18);
+            o.stop(ctx.currentTime + i * 0.18 + 0.17);
+        });
+    } catch (e) {}
+}
+
+// RENDER
+function render() {
+    const active = o => ["New", "Preparing", "Ready"].includes(o.status);
+    const count = f => f === "Active" ? orders.filter(active).length
+                    : f === "All" ? orders.length
+                    : orders.filter(o => o.status === f).length;
+
+    $("tabs").innerHTML = ["Active", ...STATUSES, "All"].map(f =>
+        `<button type="button" class="tab ${f === filter ? "active" : ""}" data-f="${f}">${f}<b>${count(f)}</b></button>`
+    ).join("");
+
+    const list = filter === "Active" ? orders.filter(active)
+               : filter === "All" ? orders
+               : orders.filter(o => o.status === filter);
+
+    if (!list.length) {
+        $("orders").innerHTML = `<div class="empty"><strong>No orders here</strong>New orders appear on this screen automatically.</div>`;
+        return;
+    }
+
+    $("orders").innerHTML = list.map(o => {
+        const when = o.createdAt && o.createdAt.toDate
+            ? o.createdAt.toDate().toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+            : "Just now";
+        const items = (o.items || []).map(i =>
+            `<div><span>${esc(i.quantity)} × ${esc(i.name)}</span><span>₱${(i.price * i.quantity).toLocaleString("en-PH")}</span></div>`
+        ).join("");
+        const next = NEXT[o.status];
+        const phone = esc(o.phone);
+
+        return `
+        <article class="card s-${esc(o.status)}">
+            <div class="card-top">
+                <span class="num">#${esc(o.id.slice(0, 6).toUpperCase())}</span>
+                <span class="badge">${esc(o.status)}</span>
+            </div>
+            <div class="time">${when}</div>
+            <div class="who">${esc(o.customer)} · <a href="tel:${phone}">${phone}</a></div>
+            <div class="meta">
+                ${esc(o.orderType)}${o.address ? " to " + esc(o.address) : ""}<br>
+                ${esc(o.payment)}${o.reference ? " · Ref: " + esc(o.reference) : ""}
+            </div>
+            <div class="items">${items}</div>
+            <div class="total"><span>Total</span><span>₱${Number(o.total).toLocaleString("en-PH")}</span></div>
+            <div class="actions">
+                ${next ? `<button class="act" type="button" data-id="${o.id}" data-s="${next}">${NEXT_LABEL[o.status]}</button>` : ""}
+                ${o.status !== "Completed" && o.status !== "Cancelled" ? `<button class="act ghost" type="button" data-id="${o.id}" data-s="Cancelled">Cancel order</button>` : ""}
+            </div>
+        </article>`;
+    }).join("");
+}
+
+// CLICKS
+document.addEventListener("click", async e => {
+    const tab = e.target.closest(".tab");
+    if (tab) { filter = tab.dataset.f; render(); return; }
+
+    const btn = e.target.closest(".act");
+    if (!btn) return;
+
+    if (btn.dataset.s === "Cancelled" && !confirm("Cancel this order?")) return;
+
+    btn.disabled = true;
+    try {
+        await db.collection("orders").doc(btn.dataset.id).update({ status: btn.dataset.s });
+    } catch (err) {
+        console.error(err);
+        alert("Could not update the order. Check your connection and try again.");
+        btn.disabled = false;
+    }
+});
+</script>
+</body>
+</html>
