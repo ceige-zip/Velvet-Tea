@@ -422,7 +422,8 @@ footer {
     font-family: "Playfair Display", serif;
 }
 
-#checkout-form label {
+#checkout-form label,
+#auth-form label {
     display: block;
     font-size: 13px;
     font-weight: 600;
@@ -430,7 +431,8 @@ footer {
 }
 
 #checkout-form input,
-#checkout-form select {
+#checkout-form select,
+#auth-form input {
     width: 100%;
     padding: 13px;
     border: 1px solid #ded5c9;
@@ -441,7 +443,8 @@ footer {
 }
 
 #checkout-form input:focus,
-#checkout-form select:focus {
+#checkout-form select:focus,
+#auth-form input:focus {
     border-color: #b18b58;
 }
 
@@ -523,4 +526,202 @@ footer {
         top: 15px;
     }
 
+}
+
+/* ACCOUNT + CUSTOMER ORDERS */
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.account-button {
+    background: none;
+    color: var(--brown);
+    border: 1px solid var(--brown);
+    padding: 11px 20px;
+    border-radius: 30px;
+    cursor: pointer;
+    font: inherit;
+    transition: 0.3s;
+}
+
+.account-button:hover {
+    background: var(--brown);
+    color: white;
+}
+
+#auth-form .checkout-button {
+    margin-top: 22px;
+}
+
+.auth-notice {
+    background: #eee7db;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.auth-notice[hidden],
+#auth-name-box[hidden] {
+    display: none;
+}
+
+.auth-error {
+    color: #b3261e;
+    font-size: 13px;
+    margin-top: 12px;
+    min-height: 18px;
+}
+
+.auth-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.auth-links button,
+.orders-user button {
+    background: none;
+    border: none;
+    color: var(--brown);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#forgot-btn {
+    margin-left: auto;
+}
+
+.orders-user {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 18px;
+}
+
+.order-card {
+    background: white;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 14px;
+    border-left: 5px solid #b4552d;
+}
+
+.order-card.s-Preparing { border-color: var(--gold); }
+.order-card.s-Ready { border-color: #3f7a5a; }
+.order-card.s-Completed,
+.order-card.s-Cancelled { border-color: var(--muted); }
+
+.order-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.order-num {
+    font-family: "Playfair Display", serif;
+    font-size: 20px;
+}
+
+.order-status {
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    background: #b4552d;
+    padding: 4px 10px;
+    border-radius: 20px;
+}
+
+.s-Preparing .order-status { background: var(--gold); }
+.s-Ready .order-status { background: #3f7a5a; }
+.s-Completed .order-status,
+.s-Cancelled .order-status { background: var(--muted); }
+
+.order-time {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 2px 0 10px;
+}
+
+.order-message {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.step {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+}
+
+.step::before {
+    content: "";
+    display: block;
+    height: 5px;
+    border-radius: 3px;
+    background: #ded5c9;
+    margin-bottom: 6px;
+}
+
+.step.done {
+    color: var(--brown);
+    font-weight: 600;
+}
+
+.step.done::before {
+    background: #3f7a5a;
+}
+
+.order-items {
+    border-top: 1px solid #eee;
+    padding-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.order-items div {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+}
+
+.order-total {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.orders-empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 10px;
+    font-size: 14px;
+}
+
+@media (max-width: 480px) {
+    .nav-actions { gap: 8px; }
+    .account-button { padding: 10px 14px; font-size: 13px; }
+    .cart-button { padding: 10px 16px; font-size: 13px; }
 }

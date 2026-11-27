@@ -26,9 +26,15 @@
             <a href="#about">About</a>
         </nav>
 
-        <button class="cart-button" onclick="toggleCart()">
-            Cart <span id="cart-count">0</span>
-        </button>
+        <div class="nav-actions">
+            <button class="account-button" id="account-button" onclick="accountClick()">
+                Log in
+            </button>
+
+            <button class="cart-button" onclick="toggleCart()">
+                Cart <span id="cart-count">0</span>
+            </button>
+        </div>
     </header>
 
 
@@ -94,7 +100,7 @@
         <span class="toast-icon">✓</span>
 
         <div>
-            <strong>Added to cart!</strong>
+            <strong id="toast-title">Added to cart!</strong>
             <p id="toast-message">
                 Your drink has been added.
             </p>
@@ -187,6 +193,67 @@
 
         </div>
 
+    </div>
+
+
+
+    <!-- LOGIN / SIGN UP MODAL -->
+    <div class="checkout-modal" id="auth-modal">
+        <div class="checkout-box">
+
+            <div class="checkout-header">
+                <h2 id="auth-title">Log in</h2>
+                <button onclick="closeAuth()" class="close-button" aria-label="Close">×</button>
+            </div>
+
+            <p class="auth-notice" id="auth-notice" hidden></p>
+
+            <form id="auth-form" onsubmit="submitAuth(event)">
+
+                <div id="auth-name-box" hidden>
+                    <label for="auth-name">Full Name</label>
+                    <input type="text" id="auth-name" placeholder="Enter your name">
+                </div>
+
+                <label for="auth-email">Email</label>
+                <input type="email" id="auth-email" placeholder="you@email.com" required autocomplete="email">
+
+                <label for="auth-password">Password</label>
+                <input type="password" id="auth-password" placeholder="At least 6 characters" minlength="6" required autocomplete="current-password">
+
+                <p class="auth-error" id="auth-error" role="alert"></p>
+
+                <button type="submit" class="checkout-button" id="auth-submit">Log in</button>
+
+            </form>
+
+            <div class="auth-links">
+                <span id="auth-switch-text">New here?</span>
+                <button type="button" id="auth-switch-btn" onclick="toggleAuthMode()">Create an account</button>
+                <button type="button" id="forgot-btn" onclick="resetPassword()">Forgot password?</button>
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- MY ORDERS MODAL -->
+    <div class="checkout-modal" id="orders-modal">
+        <div class="checkout-box">
+
+            <div class="checkout-header">
+                <h2>My Orders</h2>
+                <button onclick="closeMyOrders()" class="close-button" aria-label="Close">×</button>
+            </div>
+
+            <div class="orders-user">
+                <span id="orders-user-name"></span>
+                <button type="button" onclick="logout()">Log out</button>
+            </div>
+
+            <div id="my-orders"></div>
+
+        </div>
     </div>
 
 

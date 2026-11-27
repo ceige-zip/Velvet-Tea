@@ -148,7 +148,7 @@ function addToCart(id) {
 
 let toastTimer;
 
-function showToast(message) {
+function showToast(message, title) {
 
     let toast = document.getElementById("toast");
 
@@ -175,6 +175,9 @@ function showToast(message) {
     const toastMessage = document.getElementById("toast-message");
 
     toastMessage.textContent = message;
+
+    const toastTitle = document.getElementById("toast-title");
+    if (toastTitle) toastTitle.textContent = title || "Added to cart!";
 
     toast.classList.add("show");
 
@@ -277,6 +280,17 @@ function checkout() {
         return;
     }
 
+    if (!currentUser) {
+        toggleCart();
+        openAuth("login", "Log in or create an account to place your order. Your cart is saved.");
+        return;
+    }
+
+    const nameInput = document.getElementById("customer-name");
+    if (!nameInput.value && currentUser.displayName) {
+        nameInput.value = currentUser.displayName;
+    }
+
     const total = cart.reduce(
         (sum, item) => sum + item.price * item.quantity,
         0
@@ -345,6 +359,12 @@ async function submitOrder(event) {
         return;
     }
 
+    if (!currentUser) {
+        closeCheckout();
+        openAuth("login", "Please log in to place your order.");
+        return;
+    }
+
     if (typeof db === "undefined") {
         alert("Ordering is not available right now. Please try again later.");
         return;
@@ -353,6 +373,8 @@ async function submitOrder(event) {
     const submitButton = event.target.querySelector("button[type=submit]");
 
     const order = {
+        uid: currentUser.uid,
+        email: currentUser.email,
         customer: document.getElementById("customer-name").value.trim(),
         phone: document.getElementById("customer-phone").value.trim(),
         orderType: document.getElementById("order-type").value,
@@ -391,12 +413,8 @@ async function submitOrder(event) {
         document.getElementById("gcash-instructions").hidden = true;
         document.getElementById("address-box").hidden = true;
 
-        alert(
-            "Order placed! 🎉\n\n" +
-            "Order number: " + orderNumber +
-            "\nTotal: ₱" + order.total.toLocaleString("en-PH") +
-            "\n\nWe'll contact you at " + order.phone + "."
-        );
+        showToast("Order #" + orderNumber + " received. Track it in My Orders.", "Order placed!");
+        openMyOrders();
 
     } catch (error) {
 
@@ -411,6 +429,331 @@ async function submitOrder(event) {
 
     }
 
+}
+
+
+
+// ==============================
+// CUSTOMER ACCOUNT
+// ==============================
+
+let currentUser = null;
+let authMode = "login";
+let myOrders = [];
+let myOrdersUnsub = null;
+
+const STATUS_STEPS = ["New", "Preparing", "Ready", "Completed"];
+const STEP_LABELS = ["Received", "Preparing", "Ready", "Completed"];
+
+function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = value == null ? "" : String(value);
+    return div.innerHTML;
+}
+
+function statusMessage(order) {
+    switch (order.status) {
+        case "New": return "We received your order.";
+        case "Preparing": return "Your drinks are being made.";
+        case "Ready": return order.orderType === "Delivery"
+            ? "Your order is ready for delivery."
+            : "Your order is ready for pickup!";
+        case "Completed": return "Order completed. Enjoy!";
+        case "Cancelled": return "This order was cancelled.";
+        default: return "";
+    }
+}
+
+function statusLabel(status) {
+    return {
+        New: "Received",
+        Preparing: "Preparing",
+        Ready: "Ready",
+        Completed: "Completed",
+        Cancelled: "Cancelled"
+    }[status] || status;
+}
+
+if (typeof auth !== "undefined") {
+
+    auth.onAuthStateChanged(user => {
+
+        currentUser = user;
+
+        if (myOrdersUnsub) {
+            myOrdersUnsub();
+            myOrdersUnsub = null;
+        }
+
+        myOrders = [];
+
+        updateAccountUI();
+        renderMyOrders();
+
+        if (user) listenToMyOrders(user);
+
+    });
+
+}
+
+function updateAccountUI() {
+
+    document.getElementById("account-button").textContent =
+        currentUser ? "My Orders" : "Log in";
+
+    document.getElementById("orders-user-name").textContent =
+        currentUser ? (currentUser.displayName || currentUser.email) : "";
+
+}
+
+function accountClick() {
+
+    if (currentUser) {
+        openMyOrders();
+    } else {
+        openAuth("login");
+    }
+
+}
+
+// LIVE ORDER TRACKING
+
+function listenToMyOrders(user) {
+
+    let firstSnapshot = true;
+
+    myOrdersUnsub = db.collection("orders")
+        .where("uid", "==", user.uid)
+        .onSnapshot(snapshot => {
+
+            if (!firstSnapshot) {
+                snapshot.docChanges().forEach(change => {
+                    if (change.type === "modified" && !change.doc.metadata.hasPendingWrites) {
+                        const data = change.doc.data();
+                        showToast(
+                            "#" + change.doc.id.slice(0, 6).toUpperCase() + ": " + statusMessage(data),
+                            "Order update"
+                        );
+                    }
+                });
+            }
+
+            firstSnapshot = false;
+
+            myOrders = snapshot.docs
+                .map(doc => ({ id: doc.id, ...doc.data() }))
+                .sort((a, b) => {
+                    const timeA = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : Date.now();
+                    const timeB = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : Date.now();
+                    return timeB - timeA;
+                });
+
+            renderMyOrders();
+
+        }, error => {
+            console.error("Could not load orders:", error);
+        });
+
+}
+
+function renderMyOrders() {
+
+    const box = document.getElementById("my-orders");
+
+    if (!currentUser) {
+        box.innerHTML = "";
+        return;
+    }
+
+    if (myOrders.length === 0) {
+        box.innerHTML = `<p class="orders-empty">You have no orders yet. Pick a drink from the menu to get started.</p>`;
+        return;
+    }
+
+    box.innerHTML = myOrders.map(order => {
+
+        const when = order.createdAt && order.createdAt.toDate
+            ? order.createdAt.toDate().toLocaleString("en-PH", {
+                month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+            })
+            : "Just now";
+
+        const stepIndex = STATUS_STEPS.indexOf(order.status);
+
+        const steps = order.status === "Cancelled" ? "" : `
+            <div class="steps">
+                ${STEP_LABELS.map((label, i) =>
+                    `<div class="step ${i <= stepIndex ? "done" : ""}">${label}</div>`
+                ).join("")}
+            </div>`;
+
+        const items = (order.items || []).map(item =>
+            `<div><span>${escapeHtml(item.quantity)} × ${escapeHtml(item.name)}</span><span>₱${(item.price * item.quantity).toLocaleString("en-PH")}</span></div>`
+        ).join("");
+
+        return `
+            <div class="order-card s-${escapeHtml(order.status)}">
+                <div class="order-top">
+                    <span class="order-num">#${escapeHtml(order.id.slice(0, 6).toUpperCase())}</span>
+                    <span class="order-status">${escapeHtml(statusLabel(order.status))}</span>
+                </div>
+                <div class="order-time">${when} · ${escapeHtml(order.orderType)}</div>
+                <div class="order-message">${escapeHtml(statusMessage(order))}</div>
+                ${steps}
+                <div class="order-items">${items}</div>
+                <div class="order-total"><span>Total</span><span>₱${Number(order.total).toLocaleString("en-PH")}</span></div>
+            </div>
+        `;
+
+    }).join("");
+
+}
+
+function openMyOrders() {
+    document.getElementById("orders-modal").classList.add("active");
+}
+
+function closeMyOrders() {
+    document.getElementById("orders-modal").classList.remove("active");
+}
+
+// LOGIN / SIGN UP
+
+function setAuthMode(mode) {
+
+    authMode = mode;
+
+    const signup = mode === "signup";
+
+    document.getElementById("auth-title").textContent = signup ? "Create account" : "Log in";
+    document.getElementById("auth-submit").textContent = signup ? "Create account" : "Log in";
+    document.getElementById("auth-name-box").hidden = !signup;
+    document.getElementById("auth-name").required = signup;
+    document.getElementById("auth-switch-text").textContent = signup ? "Already have an account?" : "New here?";
+    document.getElementById("auth-switch-btn").textContent = signup ? "Log in" : "Create an account";
+    document.getElementById("forgot-btn").hidden = signup;
+    document.getElementById("auth-password").autocomplete = signup ? "new-password" : "current-password";
+    document.getElementById("auth-error").textContent = "";
+
+}
+
+function toggleAuthMode() {
+    setAuthMode(authMode === "login" ? "signup" : "login");
+}
+
+function openAuth(mode, notice) {
+
+    setAuthMode(mode || "login");
+
+    const noticeBox = document.getElementById("auth-notice");
+    noticeBox.textContent = notice || "";
+    noticeBox.hidden = !notice;
+
+    document.getElementById("auth-modal").classList.add("active");
+
+}
+
+function closeAuth() {
+    document.getElementById("auth-modal").classList.remove("active");
+}
+
+function authErrorMessage(error) {
+
+    switch (error.code) {
+        case "auth/invalid-credential":
+        case "auth/wrong-password":
+        case "auth/user-not-found":
+            return "Wrong email or password. Please try again.";
+        case "auth/email-already-in-use":
+            return "This email already has an account. Try logging in instead.";
+        case "auth/weak-password":
+            return "Password must be at least 6 characters.";
+        case "auth/invalid-email":
+            return "Enter a valid email address.";
+        case "auth/too-many-requests":
+            return "Too many attempts. Please wait a few minutes and try again.";
+        case "auth/network-request-failed":
+            return "No internet connection. Please try again.";
+        default:
+            return "Something went wrong. Please try again.";
+    }
+
+}
+
+async function submitAuth(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    const name = document.getElementById("auth-name").value.trim();
+    const errorBox = document.getElementById("auth-error");
+    const button = document.getElementById("auth-submit");
+    const label = button.textContent;
+
+    errorBox.textContent = "";
+    button.disabled = true;
+    button.textContent = "Please wait...";
+
+    try {
+
+        if (authMode === "signup") {
+            const result = await auth.createUserWithEmailAndPassword(email, password);
+            await result.user.updateProfile({ displayName: name });
+            currentUser = auth.currentUser;
+            updateAccountUI();
+        } else {
+            await auth.signInWithEmailAndPassword(email, password);
+        }
+
+        document.getElementById("auth-form").reset();
+        closeAuth();
+
+        // If they came from checkout, continue to checkout
+        if (cart.length > 0 && document.getElementById("cart-drawer").classList.contains("active") === false
+            && document.getElementById("auth-notice").textContent.includes("place your order")) {
+            toggleCart();
+        }
+
+    } catch (error) {
+
+        console.error(error);
+        errorBox.textContent = authErrorMessage(error);
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = label;
+
+    }
+
+}
+
+async function resetPassword() {
+
+    const email = document.getElementById("auth-email").value.trim();
+    const errorBox = document.getElementById("auth-error");
+
+    if (!email) {
+        errorBox.textContent = "Enter your email above first, then tap Forgot password.";
+        return;
+    }
+
+    try {
+        await auth.sendPasswordResetEmail(email);
+        errorBox.style.color = "#3f7a5a";
+        errorBox.textContent = "Check your email for a link to reset your password.";
+    } catch (error) {
+        errorBox.style.color = "";
+        errorBox.textContent = authErrorMessage(error);
+    }
+
+}
+
+async function logout() {
+    await auth.signOut();
+    closeMyOrders();
+    showToast("You have been logged out.", "Logged out");
 }
 
 
